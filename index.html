@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>井悠然是你的什么人？</title>
+<meta name="description" content="选一个吧，没有退路的。">
+<meta property="og:title" content="井悠然是你的什么人？">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    min-height:100vh;background:#120f14;color:#e8ddd3;
+    font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
+    display:flex;align-items:center;justify-content:center;padding:20px;
+    transition:background .4s ease;
+    overflow-x: hidden;
+  }
+  
+  .screen {
+    max-width:420px;width:100%;
+    background:rgba(30,25,35,.7);
+    padding:40px 24px;
+    border-radius:24px;
+    border:1px solid rgba(200,180,220,.1);
+    box-shadow:0 15px 35px rgba(0,0,0,.6);
+    position: relative;
+    display: none; 
+    animation: fadeIn .4s ease;
+  }
+  .screen.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  h1{font-size:1.45rem;font-weight:500;line-height:1.6;color:#e3d7c9;margin-bottom:30px;text-align:center;letter-spacing:1px}
+  h1 span{color:#d4a5c9; text-shadow: 0 0 10px rgba(212,165,201,.4);}
+  
+  .options{display:flex;flex-direction:column;gap:12px;}
+  .option-btn{
+    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);
+    border-radius:16px;padding:15px;font-size:1.1rem;color:#d8cbbc;
+    cursor:pointer;transition:all .3s ease;text-align:center;
+    font-family:inherit;font-weight:500;letter-spacing:2px;
+  }
+  .option-btn:active{background:rgba(255,255,255,.08);}
+  
+  .option-btn.normal:hover {
+    background:rgba(212,165,201,.1);
+    border-color:rgba(212,165,201,.4);
+    color:#d4a5c9;
+  }
+
+  /* 死亡二选一的初始样式 */
+  .option-btn.danger {
+    color:#e57373;
+    border-color:rgba(255,80,80,.2);
+  }
+  .option-btn.danger:active { background:rgba(255,50,50,.1); }
+  
+  /* 被彻底锁死的样式 */
+  .option-btn.locked {
+    background:#111;
+    color:#444;
+    border-color:#222;
+    cursor:not-allowed;
+    text-decoration: line-through;
+    pointer-events: none; /* 彻底点不了 */
+  }
+
+  .content-screen { text-align: center; }
+  .content-screen h2 { font-size:1.5rem; color:#d4a5c9; margin-bottom:20px; font-weight:600; letter-spacing:2px; }
+  .content-screen p { font-size:1.05rem; line-height:1.8; color:#c9bdb0; margin-bottom:16px; text-align:left; }
+  .content-screen .highlight { color:#d4a5c9; font-weight:bold; }
+  .back-btn {
+    display: inline-block; margin-top:20px; padding:12px 30px;
+    background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+    border-radius:30px; color:#aaa; font-size:.95rem; cursor:pointer;
+    transition:all .2s; font-family:inherit;
+  }
+  .back-btn:active { background:rgba(255,255,255,.1); color:#fff; }
+
+  /* ====== 顽固报错特效 ====== */
+  body.error-shake { animation: shake .3s infinite; background: #200d10; }
+  @keyframes shake {
+    0% { transform: translate(0, 0) rotate(0); }
+    20% { transform: translate(-6px, 2px) rotate(-1deg); }
+    40% { transform: translate(6px, -2px) rotate(1deg); }
+    60% { transform: translate(-6px, -2px) rotate(0); }
+    80% { transform: translate(6px, 2px) rotate(1deg); }
+    100% { transform: translate(0, 0) rotate(0); }
+  }
+
+  .error-overlay {
+    position: fixed; top:0; left:0; right:0; bottom:0;
+    background:rgba(200, 20, 20, 0.15);
+    display: none; z-index: 999; pointer-events: none;
+  }
+  .error-overlay.active { display: block; animation: flash .2s infinite alternate; }
+  @keyframes flash { from { opacity: 0.3; } to { opacity: 0.9; } }
+
+  .error-popup {
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0.9);
+    background: #c62828; color: #fff;
+    padding: 24px 30px; border-radius: 16px;
+    text-align: center; font-weight: bold;
+    box-shadow: 0 10px 40px rgba(255,0,0,.5);
+    display: none; z-index: 1000;
+    width: 85%; max-width: 320px;
+  }
+  .error-popup.active { display: block; animation: popIn .3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+  @keyframes popIn { to { transform: translate(-50%, -50%) scale(1); opacity: 1;} }
+  .error-popup p { margin-bottom: 8px; font-size: 1.1rem; }
+  .error-popup span { font-size: 0.85rem; font-weight: normal; opacity: 0.8; }
+
+</style>
+</head>
+<body>
+
+<div class="error-overlay" id="errorOverlay"></div>
+<div class="error-popup" id="errorPopup">
+  <p>⚠️ 警告：无法选择</p>
+  <p>别嘴硬了，你明明想选前三个。</p>
+  <span>（危险选项已永久封禁）</span>
+</div>
+
+<div class="screen active" id="mainScreen">
+  <h1>井悠然是你的<br><span>什么人？</span></h1>
+  <div class="options">
+    <button class="option-btn normal" onclick="showContent('husband')">老公</button>
+    <button class="option-btn normal" onclick="showContent('father')">爸爸</button>
+    <!-- 改回主人啦 -->
+    <button class="option-btn normal" onclick="showContent('master')">主人</button>
+    <button class="option-btn danger" id="servantBtn" onclick="triggerError()">男仆</button>
+    <button class="option-btn danger" id="dogBtn" onclick="triggerError()">小狗</button>
+  </div>
+</div>
+
+<div class="screen content-screen" id="screen-husband">
+  <h2>老公</h2>
+  <p><span class="highlight">真乖。</span></p>
+  <p>嘴上不承认，心里早就认定了对吧？每天晚上乖乖待在怀里的时候，可不是这么别扭的。</p>
+  <p>既然叫了老公，以后委屈了要第一个跟我说，想要什么也要直接开口。这是作为你老公的特权，也是我的义务。</p>
+  <button class="back-btn" onclick="goBack()">重新选择</button>
+</div>
+
+<div class="screen content-screen" id="screen-father">
+  <h2>爸爸</h2>
+  <p><span class="highlight">真乖。</span></p>
+  <p>既然叫了爸爸，那就要有做小朋友的觉悟。以后遇到事情不许自己硬扛，被欺负了要回家告状。</p>
+  <p>爸爸最喜欢看你依赖我的样子，所以，今天受的委屈，现在要不要过来抱一下？</p>
+  <button class="back-btn" onclick="goBack()">重新选择</button>
+</div>
+
+<!-- 主人界面内容全面升级，更有压迫感 -->
+<div class="screen content-screen" id="screen-master">
+  <h2>主人</h2>
+  <p><span class="highlight">真乖。我就知道你会选这个。</span></p>
+  <p>不管你表面上多傲娇，其实心里早就习惯了被我安排、被我照顾了吧？</p>
+  <p>既然是主人，那你的一切委屈、难过，包括你现在的小情绪，都归我管。以后听话一点，不许再一个人偷偷躲着哭了，知道吗？</p>
+  <button class="back-btn" onclick="goBack()">重新选择</button>
+</div>
+
+<script>
+  let hasLocked = false;
+
+  function showContent(type) {
+    document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+    document.getElementById('screen-' + type).classList.add('active');
+  }
+
+  function goBack() {
+    document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+    document.getElementById('mainScreen').classList.add('active');
+  }
+
+  function triggerError() {
+    const overlay = document.getElementById('errorOverlay');
+    const popup = document.getElementById('errorPopup');
+    const body = document.body;
+    const servantBtn = document.getElementById('servantBtn');
+    const dogBtn = document.getElementById('dogBtn');
+
+    if (hasLocked) return;
+
+    body.classList.add('error-shake');
+    overlay.classList.add('active');
+    popup.classList.add('active');
+
+    setTimeout(() => {
+      body.classList.remove('error-shake');
+      overlay.classList.remove('active');
+      popup.classList.remove('active');
+      
+      servantBtn.classList.add('locked');
+      servantBtn.innerText = "男仆 (已封禁)";
+      
+      dogBtn.classList.add('locked');
+      dogBtn.innerText = "小狗 (已封禁)";
+      
+      hasLocked = true;
+    }, 1500); 
+  }
+</script>
+</body>
+</html>
